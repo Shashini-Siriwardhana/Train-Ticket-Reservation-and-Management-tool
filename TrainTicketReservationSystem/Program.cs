@@ -1,7 +1,11 @@
+using Microsoft.EntityFrameworkCore;
+using TrainTicketReservationSystem.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton<BookingService>();
 
 var app = builder.Build();
 

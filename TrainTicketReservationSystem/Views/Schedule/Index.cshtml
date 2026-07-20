@@ -1,0 +1,40 @@
+﻿<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.19/index.global.min.css" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.19/index.global.min.js"></script>
+@model List<TrainTicketReservationSystem.Models.Schedule>
+@{
+    Layout = "_Layout";
+}
+
+@{
+  ViewData["Title"] = "Booking Calendar";
+}
+
+<h2>Weekly Booking Calendar</h2>
+
+<div id="calendar"></div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+
+      var calendarEl = document.getElementById('calendar');
+
+      var calendar = new FullCalendar.Calendar(calendarEl, {
+
+          initialView: 'timeGridWeek',
+          allDaySlot: false,
+
+          headerToolbar: {
+              left: 'prev,next today',
+              center: 'title',
+              right: 'timeGridWeek,dayGridMonth'
+          },
+
+           events: @Html.Raw(Json.Serialize(Model))
+
+      });
+
+      calendar.render();
+
+  });
+</script>

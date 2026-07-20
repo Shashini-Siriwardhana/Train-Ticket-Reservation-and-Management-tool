@@ -1,0 +1,351 @@
+@model TrainTicketReservationSystem.Models.Booking
+
+@{
+  Layout = "_Layout";
+}
+
+<h1>Add New Booking</h1>
+
+</br>
+</br>
+
+<hr />
+<h3>Booking Details</h3>
+
+<form asp-action="Create"
+      method="post"
+      onsubmit="return validateForm()">
+  <label>Journey Date</label>
+  <input asp-for="Date"
+         id="journeyDate"
+         type="date"
+         class="form-control"
+         min="@DateTime.Now.AddDays(1).ToString("yyyy-MM-dd")"
+         required />
+  <span asp-validation-for="Date"
+        class="text-danger">
+  </span>
+
+  <br />
+
+  <label>Departure Time</label>
+  <input asp-for="DepartureTime"
+         id="departureTime"
+         type="time"
+         class="form-control"
+         required />
+  <span asp-validation-for="DepartureTime"
+        class="text-danger">
+  </span>
+
+  <br />
+
+  <label>Train Route</label>
+  <select asp-for="Route"
+          id="route"
+          class="form-select"
+          required>
+    <option value="">-- Select Route --</option>
+    @foreach (var route in ViewBag.Routes)
+    {
+      <option value="@route.Name">
+        @route.Name
+      </option>
+    }
+  </select>
+  <span asp-validation-for="Route"class="text-danger"></span>
+
+  <br />
+
+  <label>Departure Station</label>
+  <select asp-for="DepartureStation"
+          id="departureStation"
+          class="form-select"
+          required>
+    <option value="">-- Select Departure --</option>
+  </select>
+  <span asp-validation-for="DepartureStation" class="text-danger"></span>
+
+  <br />
+
+  <label>Destination Station</label>
+  <select asp-for="DestinationStation"
+          id="destinationStation"
+          class="form-select">
+    <option value="">-- Select Destination --</option>
+  </select>
+  <span asp-validation-for="DestinationStation" class="text-danger"></span>
+
+  <br />
+
+  <label>Class</label>
+
+  <select asp-for="ClassType"
+          id="classType"
+          class="form-select">
+    <option value="">
+      -- Select Class --
+    </option>
+    <option value="First Class">
+      First Class
+    </option>
+    <option value="Second Class">
+      Second Class
+    </option>
+    <option value="Third Class">
+      Third Class
+    </option>
+  </select>
+  <span asp-validation-for="ClassType"
+        class="text-danger">
+  </span>
+
+  <br />
+
+  <label>Seat Number</label>
+  <select asp-for="SeatNumber"
+          id="seatNumber"
+          class="form-select">
+    <option value="">
+      -- Select Seat --
+    </option>
+  </select>
+  <span asp-validation-for="SeatNumber"
+        class="text-danger">
+  </span>
+
+  <br />
+
+  <label>Ticket Price</label>
+  <input asp-for="Price"
+         type="number"
+         class="form-control"
+         required />
+
+  <br />
+
+  <label>Special Request</label>
+  <input asp-for="SpecialRequest" class="form-control" />
+
+  <br />
+
+  <div class="form-check mb-3">
+    <input asp-for="IsRecurring" class="form-check-input" />
+    <label asp-for="IsRecurring" class="form-check-label">
+      Recurring Booking
+    </label>
+  </div>
+  <div id="recurringTypeDiv">
+    <label>Recurring Type</label>
+    <select asp-for="RecurringType" class="form-select">
+      <option value="">-- Select Type --</option>
+      <option value="Daily">Daily</option>
+      <option value="Weekly">Weekly</option>
+      <option value="Monthly">Monthly</option>
+    </select>
+  </div>
+
+  <br />
+  <br />
+
+  <hr />
+
+  <h3>Passenger Details</h3>
+
+  <div class="card shadow-sm p-4 mb-4">
+    <div class="mb-3">
+      <label>Full Name</label>
+      <input asp-for="PassengerName"
+             class="form-control"
+             placeholder="Enter passenger name"
+             required />
+      <span asp-validation-for="PassengerName" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+      <label>NIC Number</label>
+      <input asp-for="NIC"
+             class="form-control"
+             placeholder="Enter NIC number"
+             required />
+      <span asp-validation-for="NIC" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+      <label>Telephone Number</label>
+      <input asp-for="TelephoneNo"
+             type="tel"
+             class="form-control"
+             placeholder="07XXXXXXXX"
+             pattern="[0-9]{10}"
+             required />
+      <span asp-validation-for="TelephoneNo"class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+      <label>Address</label>
+      <textarea asp-for="Address"
+                class="form-control"
+                rows="3"
+                placeholder="Enter passenger address"
+                required></textarea>
+      <span asp-validation-for="Address" class="text-danger"></span>
+    </div>
+  </div>
+
+  <button class="btn btn-success" type="submit">Save</button>
+  <a asp-action="Index" class="btn btn-secondary">Discard</a>
+</form>
+
+
+
+@section Scripts {
+  <partial name="_ValidationScriptsPartial" />
+  <script>
+    // ----------------------------
+    // Recurring show/hide
+    // ----------------------------
+    const checkbox =
+        document.querySelector("[name='IsRecurring']");
+    const recurringDiv =
+        document.getElementById("recurringTypeDiv");
+    function toggleRecurringType()
+    {
+        recurringDiv.style.display =
+            checkbox.checked
+            ? "block"
+            : "none";
+    }
+    checkbox.addEventListener(
+        "change",
+        toggleRecurringType
+    );
+    toggleRecurringType();
+
+
+    // ----------------------------
+    // Route handling
+    // ----------------------------
+    const routes =
+        @Html.Raw(Json.Serialize(ViewBag.Routes ?? new List<object>()));
+    const routeDropdown =
+        document.getElementById("route");
+    const departure =
+        document.getElementById("departureStation");
+    const destination =
+        document.getElementById("destinationStation");
+
+    // Route selected
+    routeDropdown.addEventListener(
+    "change",
+    function()
+    {
+        departure.innerHTML =
+        `
+        <option value="">
+            -- Select Departure --
+        </option>
+        `;
+
+        destination.innerHTML =
+        `
+        <option value="">
+            -- Select Destination --
+        </option>
+        `;
+
+        let selectedRoute =
+            routes.find(
+                x => x.name === this.value
+            );
+
+        if(selectedRoute)
+        {
+            selectedRoute.stations.forEach(
+                station =>
+                {
+                    departure.innerHTML +=
+                    `
+                    <option value="${station}">
+                        ${station}
+                    </option>
+                    `;
+                });
+        }
+    });
+
+    // Departure selected
+    departure.addEventListener(
+    "change",
+    function()
+    {
+        destination.innerHTML =
+        `
+        <option value="">
+            -- Select Destination --
+        </option>
+        `;
+        let selectedRoute =
+            routes.find(
+                x => x.name === routeDropdown.value
+            );
+        if(!selectedRoute)
+            return;
+        let index =
+            selectedRoute.stations.indexOf(this.value);
+        selectedRoute.stations
+            .slice(index + 1)
+            .forEach(
+            station =>
+            {
+                destination.innerHTML +=
+                `
+                <option value="${station}">
+                    ${station}
+                </option>
+                `;
+            });
+    });
+
+    // Load available seats
+    document
+    .getElementById("classType")
+    .addEventListener("change", loadAvailableSeats);
+
+    function loadAvailableSeats() {
+        let date = document.querySelector("[name='Date']").value;
+        let departure = document.getElementById("departureStation").value;
+        let destination = document.getElementById("destinationStation").value;
+        let time = document.querySelector("[name='DepartureTime']").value;
+        let classType = document.getElementById("classType").value;
+
+        if(!date || !departure || !destination || !time || !classType)
+            return;
+        fetch(`/Booking/GetAvailableSeats?
+        date=${date}
+        &departureStation=${departure}
+        &destinationStation=${destination}
+        &departureTime=${date}T${time}
+        &classType=${classType}`)
+        .then(response => response.json())
+        .then(data => {
+            let seatDropdown =
+                document.getElementById("seatNumber");
+            seatDropdown.innerHTML =
+            `
+            <option value="">
+                -- Select Seat --
+            </option>
+            `;
+            data.forEach(seat => {
+                seatDropdown.innerHTML +=
+                `
+                <option value="${seat}">
+                    ${seat}
+                </option>
+                `;
+            });
+        });
+    }
+  </script>
+}

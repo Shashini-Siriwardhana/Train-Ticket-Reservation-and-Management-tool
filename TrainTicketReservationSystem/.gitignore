@@ -1,15 +1,19 @@
-# Visual Studio files
+# Visual Studio
 .vs/
-
-# Build output
-bin/
-obj/
-
-# User-specific files
 *.user
 *.suo
 *.userosscache
 *.sln.docstates
 
+# Build results
+bin/
+obj/
+
 # Rider
 .idea/
+
+# Node
+node_modules/
+
+# Logs
+*.log
