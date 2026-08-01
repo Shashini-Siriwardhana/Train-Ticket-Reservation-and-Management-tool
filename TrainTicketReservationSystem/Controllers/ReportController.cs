@@ -1,5 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using TrainTicketReservationSystem.Services;
+using Bookings.Application.Abstractions;
 using TrainTicketReservationSystem.Models;
 
 namespace TrainTicketReservationSystem.Controllers

@@ -1,7 +1,6 @@
 ﻿using TrainTicketReservationSystem.Models;
 
-namespace TrainTicketReservationSystem.Services
-{
+namespace Bookings.Application.Abstractions;
   public interface IBookingService
   {
     List<Booking> GetAllBookings();
@@ -14,4 +13,3 @@ namespace TrainTicketReservationSystem.Services
 
     bool DeleteBooking(int id);
   }
-}

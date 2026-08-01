@@ -1,4 +1,5 @@
-﻿using TrainTicketReservationSystem.Models;
+﻿using Bookings.Application.Abstractions;
+using TrainTicketReservationSystem.Models;
 
 namespace TrainTicketReservationSystem.Services
 {

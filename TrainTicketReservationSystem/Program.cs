@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+using Bookings.Application.Abstractions;
 using TrainTicketReservationSystem.Services;
 
 var builder = WebApplication.CreateBuilder(args);
