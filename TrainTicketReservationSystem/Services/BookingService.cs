@@ -2,7 +2,7 @@
 
 namespace TrainTicketReservationSystem.Services
 {
-  public class BookingService
+  public sealed class BookingService : IBookingService
   {
     private readonly List<Booking> bookings = new();
 

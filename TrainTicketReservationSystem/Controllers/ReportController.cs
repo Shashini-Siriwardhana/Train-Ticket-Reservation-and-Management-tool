@@ -6,8 +6,8 @@ namespace TrainTicketReservationSystem.Controllers
 {
   public class ReportController : Controller
   {
-    private readonly BookingService _bookingService;
-    public ReportController(BookingService bookingService)
+    private readonly IBookingService _bookingService;
+    public ReportController(IBookingService bookingService)
     {
       _bookingService = bookingService;
     }

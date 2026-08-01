@@ -6,9 +6,9 @@ namespace TrainTicketReservationSystem.Controllers
 {
   public class ScheduleController : Controller
   {
-    private readonly BookingService _bookingService;
+    private readonly IBookingService _bookingService;
 
-    public ScheduleController(BookingService bookingService)
+    public ScheduleController(IBookingService bookingService)
     {
       _bookingService = bookingService;
     }

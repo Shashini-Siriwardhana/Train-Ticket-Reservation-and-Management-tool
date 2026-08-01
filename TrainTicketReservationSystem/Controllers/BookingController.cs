@@ -6,7 +6,7 @@ namespace TrainTicketReservationSystem.Controllers
 {
   public class BookingController : Controller
   {
-    private readonly BookingService _service;
+    private readonly IBookingService _service;
 
     private readonly List<TrainRoute> routes = new()
     {
@@ -61,7 +61,7 @@ namespace TrainTicketReservationSystem.Controllers
             }
         }
     };
-    public BookingController(BookingService service)
+    public BookingController(IBookingService service)
     {
       _service = service;
     }
