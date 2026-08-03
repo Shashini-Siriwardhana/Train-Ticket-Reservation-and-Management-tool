@@ -1,4 +1,4 @@
-@model TrainTicketReservationSystem.Models.Booking
+@model TrainTicketReservationSystem.Models.Bookings.CreateBookingRequest
 
 @{
   Layout = "_Layout";
@@ -12,7 +12,7 @@
 <hr />
 <h3>Booking Details</h3>
 
-<form asp-action="Create"
+<form asp-controller="Booking" asp-action="Create"
       method="post"
       onsubmit="return validateForm()">
   <label>Journey Date</label>
@@ -48,8 +48,8 @@
     <option value="">-- Select Route --</option>
     @foreach (var route in ViewBag.Routes)
     {
-      <option value="@route.Name">
-        @route.Name
+      <option value="@route">
+        @route
       </option>
     }
   </select>

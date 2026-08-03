@@ -1,11 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using TrainTicketReservationSystem.Services;
+using TrainTicketReservationSystem.Services.Bookings;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<BookingService>();
+builder.Services.AddHttpClient<IBookingApiClient, BookingApiClient>(
+  client =>
+  {
+    client.BaseAddress = new Uri(builder.Configuration["BookingApi:BaseUrl"]);
+  });
 
 var app = builder.Build();
 

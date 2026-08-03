@@ -1,4 +1,4 @@
-﻿@model TrainTicketReservationSystem.Models.BookingFilter
+﻿@model TrainTicketReservationSystem.Models.Bookings.BookingFilter
 
 @{
   Layout = "_Layout";
@@ -73,14 +73,14 @@ else
     <div class="card-header bg-white">
       <div class="d-flex justify-content-between align-items-center">
         <h5 class="mb-0">Booking List</h5>
-        <span class="badge bg-primary">@Model.Bookings.Count</span>
+        <span class="badge bg-primary">@Model.Bookings.Count()</span>
       </div>
     </div>
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>ID</th>
+            <th>No.</th>
             <th>Passenger Name</th>
             <th>Date</th>
             <th>Time</th>
@@ -94,10 +94,13 @@ else
           </tr>
         </thead>
         <tbody>
+          @{
+            int rowNumber = 1;
+          }
           @foreach (var booking in Model.Bookings)
           {
             <tr>
-              <td>@booking.BookingId</td>
+              <td>@rowNumber</td>
               <td>@booking.PassengerName</td>
               <td>@booking.Date.ToShortDateString()</td>
               <td>@booking.DepartureTime.ToShortTimeString()</td>
@@ -147,6 +150,7 @@ else
                 </form>
               </td>
             </tr>
+            rowNumber++;
           }
         </tbody>
       </table>
