@@ -1,113 +1,194 @@
-﻿@model TrainTicketReservationSystem.Models.Booking
+﻿@model TrainTicketReservationSystem.Models.Bookings.CreateBookingRequest
 @{
 	Layout = "_Layout";
 }
 
 <h1>Edit Booking</h1>
-<form asp-action="Edit" asp-route-id="@Model.BookingId" method="post">
+<form asp-controller="Booking" asp-action="Edit" method="post">
 
-  <label>
-    Journey Date
-  </label>
+  <input asp-for="BookingId" type="hidden" />
 
-  <input asp-for="Date" type="date" class="form-control" />
+  <div asp-validation-summary="ModelOnly"
+       class="text-danger mb-3">
+  </div>
+  <p> @Model.BookingId</p>
 
+  <!-- IDs required by the Booking API -->
+  <input asp-for="RouteId" type="hidden" />
 
-  <br />
-  <br />
+  <input asp-for="DepartureStationId" type="hidden" />
 
-  <label>
-    Departure Time
-  </label>
+  <input asp-for="DestinationStationId" type="hidden" />
 
-  <input asp-for="DepartureTime" type="time" class="form-control" />
+  <input asp-for="ScheduleId" type="hidden" />
 
-  <br />
-  <br />
+  <input asp-for="SeatId" type="hidden" />
 
+  <input asp-for="DepartureTime" type="hidden" />
 
-  <label>
-    Departure Station
-  </label>
+  <div class="mb-3">
+    <label class="form-label">Journey Date</label>
+    <input asp-for="Date" type="date" class="form-control" readonly />
+  </div>
 
-  <input asp-for="DepartureStation" type="text" class="form-control" />
+  <div class="mb-3">
+    <label class="form-label">Departure Time</label>
 
+    <input type="text"
+           class="form-control"
+           value="@Model.DepartureTime.ToString("yyyy-MM-dd hh:mm tt")"
+           readonly />
+  </div>
 
-  <br />
-  <br />
+  <div class="mb-3">
+    <label class="form-label">Route</label>
 
+    <input asp-for="Route" class="form-control" readonly />
+  </div>
 
-  <label>
-    Destination Station
-  </label>
+  <div class="mb-3">
+    <label class="form-label"> Departure Station</label>
 
-  <input asp-for="DestinationStation" type="text" class="form-control" />
+    <input asp-for="DepartureStation" class="form-control" readonly />
+  </div>
 
-  <br />
-  <br />
+  <div class="mb-3">
+    <label class="form-label"> Destination Station</label>
 
+    <input asp-for="DestinationStation" class="form-control" readonly />
+  </div>
 
-  <label>
-    Seat Number
-  </label>
+  <div class="mb-3">
+    <label class="form-label"> Class</label>
 
-  <input asp-for="SeatNumber" type="text" class="form-control" />
+    <input asp-for="ClassType"
+           class="form-control"
+           readonly />
+  </div>
 
+  <div class="mb-3">
+    <label class="form-label">
+      Seat Number
+    </label>
 
-  <br />
-  <br />
+    <input asp-for="SeatNumber"
+           class="form-control"
+           readonly />
+  </div>
 
+  <div class="mb-3">
+    <label asp-for="Price"
+           class="form-label">
+      Ticket Price
+    </label>
 
-  <label>
-    Ticket Price
-  </label>
+    <input asp-for="Price"
+           type="number"
+           step="0.01"
+           class="form-control"
+           required />
 
-  <input asp-for="Price" type="number" class="form-control" />
+    <span asp-validation-for="Price"
+          class="text-danger">
+    </span>
+  </div>
 
+  <div class="mb-3">
+    <label asp-for="SpecialRequest"
+           class="form-label">
+      Special Request
+    </label>
 
-  <br />
-  <br />
+    <input asp-for="SpecialRequest"
+           class="form-control" />
+  </div>
 
-  <label>
-    Special Request
-  </label>
+  <hr />
 
-  <input asp-for="SpecialRequest" type="text" class="form-control" />
+  <h3>Passenger Details</h3>
 
+  <div class="mb-3">
+    <label asp-for="PassengerName"
+           class="form-label">
+      Passenger Name
+    </label>
 
-  <br />
-  <br />
+    <input asp-for="PassengerName"
+           class="form-control"
+           required />
+  </div>
+
+  <div class="mb-3">
+    <label asp-for="NIC"
+           class="form-label">
+      NIC
+    </label>
+
+    <input asp-for="NIC"
+           class="form-control"
+           required />
+  </div>
+
+  <div class="mb-3">
+    <label asp-for="TelephoneNo"
+           class="form-label">
+      Telephone Number
+    </label>
+
+    <input asp-for="TelephoneNo"
+           class="form-control"
+           required />
+  </div>
+
+  <div class="mb-3">
+    <label asp-for="Address"
+           class="form-label">
+      Address
+    </label>
+
+    <textarea asp-for="Address"
+              class="form-control"
+              rows="3"
+              required>
+        </textarea>
+  </div>
 
   <div class="form-check mb-3">
-    <input asp-for="IsRecurring" class="form-check-input" />
+    <input asp-for="IsRecurring"
+           class="form-check-input" />
 
-    <label asp-for="IsRecurring" class="form-check-label">
+    <label asp-for="IsRecurring"
+           class="form-check-label">
       Recurring Booking
     </label>
   </div>
 
-  <div class="mb-3" id="recurringTypeDiv">
-    <label asp-for="RecurringType" class="form-label">
+  <div class="mb-3"
+       id="recurringTypeDiv">
+
+    <label asp-for="RecurringType"
+           class="form-label">
       Recurring Type
     </label>
 
-    <select asp-for="RecurringType" class="form-select">
-      <option value="">-- Select Type --</option>
+    <select asp-for="RecurringType"
+            class="form-select">
+      <option value="">
+        -- Select Type --
+      </option>
       <option value="Daily">Daily</option>
       <option value="Weekly">Weekly</option>
       <option value="Monthly">Monthly</option>
     </select>
   </div>
 
-  <br />
-  <br />
-
-
-  <button class="btn btn-success" type="submit">
-    Save
+  <button class="btn btn-success"
+          type="submit">
+    Save Changes
   </button>
 
-  <a asp-action="Index" class="btn btn-secondary">
+  <a asp-action="Index"
+     class="btn btn-secondary">
     Discard
   </a>
 
@@ -115,13 +196,12 @@
 
 <script>
   const checkbox = document.getElementById("IsRecurring");
-  const dropdown = document.getElementById("recurringTypeDiv");
+  const recurringDiv = document.getElementById("recurringTypeDiv");
 
   function toggleRecurringType() {
-      dropdown.style.display = checkbox.checked ? "block" : "none";
+      recurringDiv.style.display = checkbox.checked ? "block" : "none";
   }
 
   checkbox.addEventListener("change", toggleRecurringType);
-
   toggleRecurringType();
 </script>

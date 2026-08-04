@@ -18,5 +18,13 @@
       get; set;
     }
     public string PassengerName { get; set; }
+    public string NIC { get; set; }
+    public string TelephoneNo { get; set; }
+    public string Address { get; set; }
+    public Guid RouteId { get; set; }
+    public Guid ScheduleId { get; set; }
+    public Guid SeatId { get; set; }
+    public Guid DepartureStationId { get; set; }
+    public Guid DestinationStationId { get; set; }
   }
 }
