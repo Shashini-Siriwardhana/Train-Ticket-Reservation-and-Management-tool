@@ -1,0 +1,136 @@
+﻿@model TrainTicketReservationSystem.Models.SpecialRequests.CreateSpecialRequestRequest
+
+@{
+  ViewData["Title"] = "Add Special Request";
+  Layout = "_Layout";
+
+  var bookingIdIsProvided = Model.BookingId != Guid.Empty;
+}
+
+<div class="container mt-4">
+  <div class="card shadow-sm">
+    <div class="card-header">
+      <h2 class="mb-0">Add Special Request</h2>
+    </div>
+
+    <div class="card-body">
+      <div asp-validation-summary="ModelOnly"
+           class="alert alert-danger">
+      </div>
+
+      <form asp-controller="SpecialRequest"
+            asp-action="Create"
+            method="post">
+
+        @Html.AntiForgeryToken()
+
+        <div class="mb-3">
+          <label class="form-label">Booking ID</label>
+
+          <input value="@Model.BookingId"
+                 class="form-control"
+                 readonly />
+
+          <input asp-for="BookingId"
+                 type="hidden" />
+
+          <span asp-validation-for="BookingId"
+                class="text-danger">
+          </span>
+        </div>
+
+        <div class="mb-3">
+          <label asp-for="RequestType"
+                 class="form-label">
+            Request Type
+          </label>
+
+          <select asp-for="RequestType"
+                  class="form-select">
+            <option value="">
+              -- Select Request Type --
+            </option>
+
+            <option value="Wheelchair Assistance">
+              Wheelchair Assistance
+            </option>
+
+            <option value="Medical Assistance">
+              Medical Assistance
+            </option>
+
+            <option value="Extra Luggage">
+              Extra Luggage
+            </option>
+
+            <option value="Elderly Passenger Assistance">
+              Elderly Passenger Assistance
+            </option>
+
+            <option value="Pregnant Passenger Assistance">
+              Pregnant Passenger Assistance
+            </option>
+
+            <option value="Other">
+              Other
+            </option>
+          </select>
+
+          <span asp-validation-for="RequestType"
+                class="text-danger">
+          </span>
+        </div>
+
+        <div class="mb-3">
+          <label asp-for="Description"
+                 class="form-label">
+            Description
+          </label>
+
+          <textarea asp-for="Description"
+                    class="form-control"
+                    rows="4"
+                    maxlength="500"
+                    placeholder="Describe the assistance or special requirement"></textarea>
+
+          <span asp-validation-for="Description"
+                class="text-danger">
+          </span>
+
+          <div class="form-text">
+            Enter between 5 and 500 characters.
+          </div>
+        </div>
+
+        <div class="d-flex gap-2">
+          <button type="submit"
+                  class="btn btn-success">
+            Save Special Request
+          </button>
+
+          @if (bookingIdIsProvided)
+          {
+            <a asp-controller="SpecialRequest"
+               asp-action="Index"
+               asp-route-bookingId="@Model.BookingId"
+               class="btn btn-secondary">
+              Cancel
+            </a>
+          }
+          else
+          {
+            <a asp-controller="SpecialRequest"
+               asp-action="Index"
+               class="btn btn-secondary">
+              Cancel
+            </a>
+          }
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+  <partial name="_ValidationScriptsPartial" />
+}
