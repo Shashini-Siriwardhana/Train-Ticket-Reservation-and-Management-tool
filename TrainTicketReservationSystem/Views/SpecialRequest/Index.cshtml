@@ -1,0 +1,182 @@
+﻿@model IReadOnlyList<TrainTicketReservationSystem.Models.SpecialRequests.SpecialRequestDto>
+
+@{
+  ViewData["Title"] = "Special Requests";
+  Layout = "_Layout";
+
+  Guid? selectedBookingId = ViewBag.BookingId as Guid?;
+}
+
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1>Special Requests</h1>
+
+      @if (selectedBookingId.HasValue)
+      {
+        <p class="text-muted mb-0">
+          Showing requests for booking:
+          <strong>@selectedBookingId</strong>
+        </p>
+      }
+    </div>
+
+    <a asp-controller="SpecialRequest"
+       asp-action="Create"
+       asp-route-bookingId="@selectedBookingId"
+       class="btn btn-primary">
+      Add Special Request
+    </a>
+  </div>
+
+  @if (TempData["SuccessMessage"] is not null)
+  {
+    <div class="alert alert-success alert-dismissible fade show">
+      @TempData["SuccessMessage"]
+
+      <button type="button"
+              class="btn-close"
+              data-bs-dismiss="alert">
+      </button>
+    </div>
+  }
+
+  @if (TempData["ErrorMessage"] is not null)
+  {
+    <div class="alert alert-danger alert-dismissible fade show">
+      @TempData["ErrorMessage"]
+
+      <button type="button"
+              class="btn-close"
+              data-bs-dismiss="alert">
+      </button>
+    </div>
+  }
+
+  @if (ViewBag.ErrorMessage is not null)
+  {
+    <div class="alert alert-danger">
+      @ViewBag.ErrorMessage
+    </div>
+  }
+
+  @if (Model.Count == 0)
+  {
+    <div class="alert alert-info">
+      No special requests were found.
+    </div>
+  }
+  else
+  {
+    <div class="table-responsive">
+      <table class="table table-bordered table-striped align-middle">
+        <thead class="table-dark">
+          <tr>
+            <th>Request Type</th>
+            <th>Description</th>
+            <th>Status</th>
+            <th>Booking ID</th>
+            <th>Created</th>
+            <th>Last Updated</th>
+            <th style="width: 170px;">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @foreach (var request in Model)
+          {
+            <tr>
+              <td>@request.RequestType</td>
+
+              <td>@request.Description</td>
+
+              <td>
+                @switch (request.Status)
+                {
+                  case "Approved":
+                    <span class="badge bg-success">
+                      Approved
+                    </span>
+                    break;
+
+                  case "Completed":
+                    <span class="badge bg-primary">
+                      Completed
+                    </span>
+                    break;
+
+                  case "Rejected":
+                    <span class="badge bg-danger">
+                      Rejected
+                    </span>
+                    break;
+
+                  default:
+                    <span class="badge bg-warning text-dark">
+                      Pending
+                    </span>
+                    break;
+                }
+              </td>
+
+              <td>
+                <small>@request.BookingId</small>
+              </td>
+
+              <td>
+                @request.CreatedAtUtc
+                .ToLocalTime()
+                .ToString("dd/MM/yyyy HH:mm")
+              </td>
+
+              <td>
+                @if (request.UpdatedAtUtc.HasValue)
+                {
+            @request.UpdatedAtUtc.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                            }
+                else
+                {
+                  <span class="text-muted">
+                    Not updated
+                  </span>
+                }
+              </td>
+
+              <td>
+                <div class="d-flex gap-2">
+                  <a asp-controller="SpecialRequest"
+                     asp-action="Edit"
+                     asp-route-id="@request.SpecialRequestId"
+                     class="btn btn-sm btn-warning">
+                    Edit
+                  </a>
+
+                  <form asp-controller="SpecialRequest"
+                        asp-action="Delete"
+                        asp-route-id="@request.SpecialRequestId"
+                        method="post"
+                        onsubmit="return confirm('Are you sure you want to delete this special request?');">
+
+                    <button type="submit"
+                            class="btn btn-sm btn-danger">
+                      Delete
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (selectedBookingId.HasValue)
+  {
+    <a asp-controller="SpecialRequest"
+       asp-action="Index"
+       class="btn btn-secondary mt-3">
+      Show All Special Requests
+    </a>
+  }
+</div>
