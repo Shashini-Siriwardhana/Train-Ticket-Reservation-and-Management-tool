@@ -4,13 +4,17 @@
 @model List<TrainTicketReservationSystem.Models.Schedule>
 @{
     Layout = "_Layout";
-}
-
-@{
   ViewData["Title"] = "Booking Calendar";
 }
 
 <h2>Weekly Booking Calendar</h2>
+
+@if (ViewBag.ErrorMessage is not null)
+{
+  <div class="alert alert-danger">
+    @ViewBag.ErrorMessage
+  </div>
+}
 
 <div id="calendar"></div>
 

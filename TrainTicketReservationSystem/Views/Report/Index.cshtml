@@ -1,205 +1,184 @@
-﻿@model TrainTicketReservationSystem.Models.Report
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+﻿@model TrainTicketReservationSystem.Models.Reports.CreateWeeklyReportRequest
+
 @{
-	Layout = "_Layout";
+  ViewData["Title"] = "Weekly Reports";
+  Layout = "_Layout";
 }
 
-<h1>
-  Booking Report
-</h1>
-
-<form asp-action="Index" method="get" class="row g-3 mb-4">
-
-  <div class="col-md-4">
-    <label class="form-label">
-      From Date
-    </label>
-
-    <input type="date"
-           name="fromDate"
-           value="@Context.Request.Query["fromDate"]"
-           class="form-control" />
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="mb-0">Weekly Reports</h2>
+    <small class="text-muted">
+      Generate reports using background processing
+    </small>
   </div>
+</div>
 
+@if (TempData["SuccessMessage"] is not null)
+{
+  <div class="alert alert-success alert-dismissible fade show"
+       role="alert">
 
-  <div class="col-md-4">
-    <label class="form-label">
-      To Date
-    </label>
+    @TempData["SuccessMessage"]
 
-    <input type="date"
-           name="toDate"
-           value="@Context.Request.Query["toDate"]"
-           class="form-control" />
-  </div>
-
-
-  <div class="col-md-4 d-flex align-items-end">
-
-    <button type="submit" class="btn btn-primary me-2">
-      Generate Report
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+            aria-label="Close">
     </button>
-
-
-    <a asp-action="Index" class="btn btn-secondary">
-      Clear
-    </a>
-
   </div>
+}
 
-</form>
+@if (TempData["ErrorMessage"] is not null)
+{
+  <div class="alert alert-danger alert-dismissible fade show"
+       role="alert">
+
+    @TempData["ErrorMessage"]
+
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+            aria-label="Close">
+    </button>
+  </div>
+}
 
 <div class="row">
-
-
-  <div class="col-md-3">
-    <div class="card shadow">
-      <div class="card-body">
-
-        <h5>
-          Total Bookings
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white">
+        <h5 class="mb-0">
+          Generate Weekly Report
         </h5>
+      </div>
 
-        <h2>
-          @Model.TotalBookings
-        </h2>
+      <div class="card-body">
+        <div class="alert alert-info">
+          <strong>Background processing:</strong>
 
+          The request will be queued immediately.
+          You can monitor its progress while the
+          Booking API generates the report.
+        </div>
+
+        <form asp-controller="Report"
+              asp-action="Generate"
+              method="post"
+              id="reportForm">
+
+          <div asp-validation-summary="ModelOnly"
+               class="alert alert-danger">
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label asp-for="FromDate"
+                     class="form-label">
+              </label>
+
+              <input asp-for="FromDate"
+                     type="date"
+                     class="form-control" />
+
+              <span asp-validation-for="FromDate"
+                    class="text-danger">
+              </span>
+            </div>
+
+            <div class="col-md-6">
+              <label asp-for="ToDate"
+                     class="form-label">
+              </label>
+
+              <input asp-for="ToDate"
+                     type="date"
+                     class="form-control" />
+
+              <span asp-validation-for="ToDate"
+                    class="text-danger">
+              </span>
+            </div>
+          </div>
+
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit"
+                    id="generateButton"
+                    class="btn btn-primary">
+
+              <span id="generateButtonText">
+                Generate Report
+              </span>
+
+              <span id="generateSpinner"
+                    class="spinner-border spinner-border-sm ms-2 d-none"
+                    aria-hidden="true">
+              </span>
+            </button>
+
+            <a asp-controller="Booking"
+               asp-action="Index"
+               class="btn btn-secondary">
+              Back to Bookings
+            </a>
+          </div>
+        </form>
       </div>
     </div>
   </div>
 
-
-
-  <div class="col-md-3">
-    <div class="card shadow">
-      <div class="card-body">
-
-        <h5>
-          Recurring
+  <div class="col-lg-5 mt-4 mt-lg-0">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white">
+        <h5 class="mb-0">
+          Report Contents
         </h5>
+      </div>
 
-        <h2>
-          @Model.RecurringBookings
-        </h2>
+      <div class="card-body">
+        <p>The generated JSON report contains:</p>
 
+        <ul class="mb-0">
+          <li>Total booking count</li>
+          <li>Total revenue</li>
+          <li>Recurring and one-time totals</li>
+          <li>Route-based summaries</li>
+          <li>Special-request totals</li>
+          <li>Special-request status summaries</li>
+          <li>Background processing duration</li>
+        </ul>
       </div>
     </div>
   </div>
-
-
-
-  <div class="col-md-3">
-    <div class="card shadow">
-      <div class="card-body">
-
-        <h5>
-          Normal
-        </h5>
-
-        <h2>
-          @Model.NormalBookings
-        </h2>
-
-      </div>
-    </div>
-  </div>
-
-
-
-  <div class="col-md-3">
-    <div class="card shadow">
-      <div class="card-body">
-
-        <h5>
-          Revenue
-        </h5>
-
-        <h2>
-          Rs. @Model.TotalRevenue
-        </h2>
-
-      </div>
-    </div>
-  </div>
-
-
 </div>
 
-<br />
-<br />
-
-<h2>
-  Booking Statistics
-</h2>
-<div class="row mt-6">
-
-  <div class="col-md-6">
-    <div class="card shadow p-3">
-      <h5 class="text-center">
-        Total Booking Statistics
-      </h5>
-      <canvas id="bookingChart"></canvas>
-    </div>
-  </div>
-
-  <div class="col-md-6">
-    <div class="card shadow p-3">
-      <h5 class="text-center">
-        Route Analysis
-      </h5>
-
-      <canvas id="routeChart"></canvas>
-    </div>
-  </div>
-
-</div>
-
-<script>
-
-  const bookingChart = document
-      .getElementById('bookingChart');
-
-  const routeChart = document
-      .getElementById('routeChart');
-
-
-  new Chart(bookingChart, {
-
-      type: 'pie',
-
-      data: {
-
-          labels: [
-              "Normal Bookings",
-              "Recurring Bookings",
-          ],
-          datasets: [{
-              label: "Bookings",
-              data: [
-                  @Model.NormalBookings,
-                  @Model.RecurringBookings
-              ]
-          }]
-      }
-  });
-
-@if(Model.RouteLabels.Count > 0)
+@section Scripts
 {
-<text>
-  new Chart(routeChart, {
+  <partial name="_ValidationScriptsPartial" />
 
-      type: 'pie',
-      data: {
-          labels:  @Html.Raw(Json.Serialize(Model.RouteLabels)),
-          datasets: [{
-              label: "Routes",
-              data: @Html.Raw(Json.Serialize(Model.RouteCounts))
+  <script>
+    const reportForm =
+        document.getElementById("reportForm");
 
-          }]
-      }
+    const generateButton =
+        document.getElementById("generateButton");
 
-  });
-  </text>
+    const generateButtonText =
+        document.getElementById("generateButtonText");
+
+    const generateSpinner =
+        document.getElementById("generateSpinner");
+
+    reportForm.addEventListener("submit", function () {
+        if (!reportForm.checkValidity()) {
+            return;
+        }
+
+        generateButton.disabled = true;
+        generateButtonText.textContent =
+            "Queueing Report...";
+
+        generateSpinner.classList.remove("d-none");
+    });
+  </script>
 }
-
-</script>

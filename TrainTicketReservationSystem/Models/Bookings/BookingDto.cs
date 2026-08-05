@@ -10,7 +10,6 @@
     public required string SeatNumber { get; set; }
     public required string Route { get; set; }
     public decimal Price { get; set; }
-    public string? SpecialRequest { get; set; }
     public bool IsRecurring { get; set; }
     public string? RecurringType { get; set; }
     public required string ClassType

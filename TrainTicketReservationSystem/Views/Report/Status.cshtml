@@ -1,0 +1,466 @@
+﻿@model TrainTicketReservationSystem.Models.Reports.ReportJobDto
+
+@{
+  ViewData["Title"] = "Report Progress";
+  Layout = "_Layout";
+
+  var isCompleted =
+      string.Equals(
+          Model.Status,
+          "Completed",
+          StringComparison.OrdinalIgnoreCase);
+
+  var isFailed =
+      string.Equals(
+          Model.Status,
+          "Failed",
+          StringComparison.OrdinalIgnoreCase);
+
+  var isCancelled =
+      string.Equals(
+          Model.Status,
+          "Cancelled",
+          StringComparison.OrdinalIgnoreCase);
+
+  var shouldPoll =
+      !isCompleted &&
+      !isFailed &&
+      !isCancelled;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="mb-0">Report Progress</h2>
+
+    <small class="text-muted">
+      Job ID: @Model.ReportJobId
+    </small>
+  </div>
+
+  <a asp-controller="Report"
+     asp-action="Index"
+     class="btn btn-outline-primary">
+    Generate Another Report
+  </a>
+</div>
+
+@if (TempData["SuccessMessage"] is not null)
+{
+  <div class="alert alert-success alert-dismissible fade show"
+       role="alert">
+
+    @TempData["SuccessMessage"]
+
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+            aria-label="Close">
+    </button>
+  </div>
+}
+
+@if (TempData["ErrorMessage"] is not null)
+{
+  <div class="alert alert-danger alert-dismissible fade show"
+       role="alert">
+
+    @TempData["ErrorMessage"]
+
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+            aria-label="Close">
+    </button>
+  </div>
+}
+
+<div id="pollingError"
+     class="alert alert-warning d-none"
+     role="alert">
+</div>
+
+<div id="failedAlert"
+     class="alert alert-danger @(isFailed ? "" : "d-none")"
+     role="alert">
+
+  <strong>Report generation failed.</strong>
+
+  <div id="failedMessage" class="mt-1">
+    @(Model.ErrorMessage ??
+        "The report could not be generated.")
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header bg-white">
+    <div class="d-flex justify-content-between align-items-center">
+      <h5 class="mb-0">
+        Weekly Report Job
+      </h5>
+
+      <span id="statusBadge"
+            class="badge @GetStatusBadgeClass(Model.Status)">
+        @Model.Status
+      </span>
+    </div>
+  </div>
+
+  <div class="card-body">
+    <div class="mb-4">
+      <div class="d-flex justify-content-between mb-2">
+        <span>Progress</span>
+
+        <strong id="progressText">
+          @Model.ProgressPercentage%
+        </strong>
+      </div>
+
+      <div class="progress"
+           role="progressbar"
+           aria-label="Report progress"
+           aria-valuemin="0"
+           aria-valuemax="100"
+           aria-valuenow="@Model.ProgressPercentage"
+           style="height: 24px;">
+
+        <div id="progressBar"
+             class="progress-bar progress-bar-striped @(shouldPoll ? "progress-bar-animated" : "")"
+             style="width: @Model.ProgressPercentage%;">
+
+          @Model.ProgressPercentage%
+        </div>
+      </div>
+    </div>
+
+    <dl class="row mb-0">
+      <dt class="col-sm-4">From Date</dt>
+      <dd class="col-sm-8">
+        @Model.FromDate?.ToString("dd MMMM yyyy")
+      </dd>
+
+      <dt class="col-sm-4">To Date</dt>
+      <dd class="col-sm-8">
+        @Model.ToDate?.ToString("dd MMMM yyyy")
+      </dd>
+
+      <dt class="col-sm-4">Created</dt>
+      <dd class="col-sm-8"
+          id="createdAt">
+        @Model.CreatedAtUtc.ToLocalTime()
+        .ToString("dd MMM yyyy HH:mm:ss")
+      </dd>
+
+      <dt class="col-sm-4">Started</dt>
+      <dd class="col-sm-8"
+          id="startedAt">
+        @(Model.StartedAtUtc.HasValue
+                ? Model.StartedAtUtc.Value
+                .ToLocalTime()
+                .ToString("dd MMM yyyy HH:mm:ss")
+                : "Waiting")
+      </dd>
+
+      <dt class="col-sm-4">Completed</dt>
+      <dd class="col-sm-8"
+          id="completedAt">
+        @(Model.CompletedAtUtc.HasValue
+                ? Model.CompletedAtUtc.Value
+                .ToLocalTime()
+                .ToString("dd MMM yyyy HH:mm:ss")
+                : "Not completed")
+      </dd>
+
+      <dt class="col-sm-4">Processing Time</dt>
+      <dd class="col-sm-8"
+          id="processingTime">
+        @(Model.ProcessingMilliseconds.HasValue
+                ? $"{Model.ProcessingMilliseconds.Value} ms"
+                : "Not available")
+      </dd>
+
+      <dt class="col-sm-4">Output File</dt>
+      <dd class="col-sm-8"
+          id="outputFileName">
+        @(Model.OutputFileName ??
+                "Not available")
+      </dd>
+    </dl>
+
+    <hr />
+
+    <div class="d-flex gap-2">
+      <a id="downloadButton"
+         asp-controller="Report"
+         asp-action="Download"
+         asp-route-id="@Model.ReportJobId"
+         class="btn btn-success @(Model.CanDownload ? "" : "d-none")">
+        Download JSON Report
+      </a>
+
+      <a asp-controller="Booking"
+         asp-action="Index"
+         class="btn btn-secondary">
+        Back to Bookings
+      </a>
+    </div>
+  </div>
+</div>
+
+@section Scripts
+{
+  <script>
+    const reportJobId =
+        "@Model.ReportJobId";
+
+    const statusUrl =
+        '@Url.Action(
+                      "GetStatus",
+                      "Report",
+                      new
+                      {
+                            id = Model.ReportJobId
+                      })';
+
+  const progressBar =
+      document.getElementById("progressBar");
+
+    const progressText =
+        document.getElementById("progressText");
+
+    const statusBadge =
+        document.getElementById("statusBadge");
+
+    const startedAt =
+        document.getElementById("startedAt");
+
+    const completedAt =
+        document.getElementById("completedAt");
+
+    const processingTime =
+        document.getElementById("processingTime");
+
+    const outputFileName =
+        document.getElementById("outputFileName");
+
+    const downloadButton =
+        document.getElementById("downloadButton");
+
+    const failedAlert =
+        document.getElementById("failedAlert");
+
+    const failedMessage =
+        document.getElementById("failedMessage");
+
+    const pollingError =
+        document.getElementById("pollingError");
+
+    let pollingTimer = null;
+    let consecutiveErrors = 0;
+
+    function isTerminalStatus(status) {
+        return status === "Completed" ||
+               status === "Failed" ||
+               status === "Cancelled";
+    }
+
+    function getBadgeClass(status) {
+        switch (status) {
+            case "Completed":
+                return "bg-success";
+
+            case "Processing":
+                return "bg-primary";
+
+            case "Failed":
+                return "bg-danger";
+
+            case "Cancelled":
+                return "bg-secondary";
+
+            default:
+                return "bg-warning text-dark";
+        }
+    }
+
+    function formatDate(value, fallback) {
+        if (!value) {
+            return fallback;
+        }
+
+        const date = new Date(value);
+
+        return date.toLocaleString();
+    }
+
+    function updatePage(job) {
+        const progress =
+            Math.min(
+                100,
+                Math.max(
+                    0,
+                    job.progressPercentage ?? 0));
+
+        progressBar.style.width =
+            `${progress}%`;
+
+        progressBar.textContent =
+            `${progress}%`;
+
+        progressBar.setAttribute(
+            "aria-valuenow",
+            progress.toString());
+
+        progressText.textContent =
+            `${progress}%`;
+
+        statusBadge.textContent =
+            job.status;
+
+        statusBadge.className =
+            `badge ${getBadgeClass(job.status)}`;
+
+        startedAt.textContent =
+            formatDate(
+                job.startedAtUtc,
+                "Waiting");
+
+        completedAt.textContent =
+            formatDate(
+                job.completedAtUtc,
+                "Not completed");
+
+        processingTime.textContent =
+            job.processingMilliseconds !== null &&
+            job.processingMilliseconds !== undefined
+                ? `${job.processingMilliseconds} ms`
+                : "Not available";
+
+        outputFileName.textContent =
+            job.outputFileName ??
+            "Not available";
+
+        if (job.canDownload) {
+            downloadButton.classList.remove("d-none");
+        }
+        else {
+            downloadButton.classList.add("d-none");
+        }
+
+        if (job.status === "Failed") {
+            failedMessage.textContent =
+                job.errorMessage ??
+                "The report could not be generated.";
+
+            failedAlert.classList.remove("d-none");
+        }
+
+        if (isTerminalStatus(job.status)) {
+            progressBar.classList.remove(
+                "progress-bar-animated");
+
+            stopPolling();
+        }
+    }
+
+    async function pollReportStatus() {
+        try {
+            const response =
+                await fetch(
+                    statusUrl,
+                    {
+                        headers: {
+                            "Accept": "application/json"
+                        },
+                        cache: "no-store"
+                    });
+
+            if (!response.ok) {
+                throw new Error(
+                    "The latest report status could not be loaded.");
+            }
+
+            const job =
+                await response.json();
+
+            consecutiveErrors = 0;
+            pollingError.classList.add("d-none");
+
+            updatePage(job);
+        }
+        catch (error) {
+            consecutiveErrors++;
+
+            pollingError.textContent =
+                "The status could not be refreshed. " +
+                "The application will try again.";
+
+            pollingError.classList.remove("d-none");
+
+            /*
+             * Keep retrying for temporary network failures,
+             * but stop after several consecutive failures.
+             */
+            if (consecutiveErrors >= 5) {
+                pollingError.textContent =
+                    "Automatic status updates stopped after " +
+                    "several failed attempts. Refresh the page " +
+                    "to try again.";
+
+                stopPolling();
+            }
+        }
+    }
+
+    function stopPolling() {
+        if (pollingTimer !== null) {
+            clearInterval(pollingTimer);
+            pollingTimer = null;
+        }
+    }
+
+  @if (shouldPoll)
+    {
+          <text>
+              pollingTimer =
+                  setInterval(
+                      pollReportStatus,
+                      2000);
+
+              /*
+               * Run once immediately instead of waiting
+               * for the first two-second interval.
+               */
+              pollReportStatus();
+          </text>
+    }
+
+    window.addEventListener(
+        "beforeunload",
+        stopPolling);
+  </script>
+}
+
+@functions
+{
+  private static string GetStatusBadgeClass(
+      string status)
+  {
+    return status switch
+    {
+      "Completed" =>
+          "bg-success",
+
+      "Processing" =>
+          "bg-primary",
+
+      "Failed" =>
+          "bg-danger",
+
+      "Cancelled" =>
+          "bg-secondary",
+
+      _ =>
+          "bg-warning text-dark"
+    };
+  }
+}
