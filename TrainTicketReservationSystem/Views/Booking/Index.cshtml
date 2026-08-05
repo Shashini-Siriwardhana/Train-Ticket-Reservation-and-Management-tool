@@ -2,6 +2,11 @@
 
 @{
   Layout = "_Layout";
+
+  var hasActiveFilters =
+      !string.IsNullOrWhiteSpace(Model.Search) ||
+      Model.Date.HasValue ||
+      !string.IsNullOrWhiteSpace(Model.Recurring);
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -20,37 +25,65 @@
 <!-- Filters -->
 <div class="card shadow-sm mb-4">
   <div class="card-body">
-    <form method="get">
+    <form asp-controller="Booking"
+          asp-action="Index"
+          method="get">
+
       <div class="row g-3">
+
         <div class="col-md-4">
-          <label class="form-label">Search</label>
+          <label asp-for="Search"
+                 class="form-label">
+            Search
+          </label>
+
           <input asp-for="Search"
-              class="form-control"
-              value="@Context.Request.Query["search"]"
-              placeholder="Search route or seat..." />
+                 class="form-control"
+                 placeholder="Passenger, route, station, seat or NIC..." />
         </div>
+
         <div class="col-md-3">
-          <label class="form-label">Date</label>
-          <input 
-            type="date"
-            asp-for="Date"
-            class="form-control" 
-            value="@Context.Request.Query["date"]" />
+          <label asp-for="Date"
+                 class="form-label">
+            Journey Date
+          </label>
+
+          <input asp-for="Date"
+                 type="date"
+                 class="form-control" />
         </div>
+
         <div class="col-md-3">
-          <label class="form-label">Booking Type</label>
-          <select asp-for="Recurring" class="form-select">
-            <option value="">All</option>
-            <option value="Recurring">Recurring</option>
-            <option value="Normal">One-time</option>
+          <label asp-for="Recurring"
+                 class="form-label">
+            Booking Type
+          </label>
+
+          <select asp-for="Recurring"
+                  class="form-select">
+            <option value="">All Bookings</option>
+            <option value="Recurring">
+              Recurring
+            </option>
+            <option value="Normal">
+              One-time
+            </option>
           </select>
         </div>
+
         <div class="col-md-2 d-flex align-items-end gap-2">
-          <button type="submit" class="btn btn-primary flex-fill">Apply</button>
-          <a asp-action="Index" class="btn btn-secondary flex-fill">
+          <button type="submit"
+                  class="btn btn-primary flex-fill">
+            Apply
+          </button>
+
+          <a asp-controller="Booking"
+             asp-action="Index"
+             class="btn btn-secondary flex-fill">
             Clear
           </a>
         </div>
+
       </div>
     </form>
   </div>
@@ -58,26 +91,75 @@
 
 @if (TempData["SuccessMessage"] is not null)
 {
-  <div class="alert alert-success">
+  <div class="alert alert-success alert-dismissible fade show"
+       role="alert">
     @TempData["SuccessMessage"]
+
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+            aria-label="Close">
+    </button>
   </div>
 }
 
 @if (TempData["ErrorMessage"] is not null)
 {
-  <div class="alert alert-danger">
+  <div class="alert alert-danger alert-dismissible fade show"
+       role="alert">
     @TempData["ErrorMessage"]
+
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+            aria-label="Close">
+    </button>
+  </div>
+}
+
+@if (ViewBag.ErrorMessage is not null)
+{
+  <div class="alert alert-danger alert-dismissible fade show"
+       role="alert">
+    @ViewBag.ErrorMessage
+
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+            aria-label="Close">
+    </button>
   </div>
 }
 
 @if (!Model.Bookings.Any())
 {
-  <div class="alert alert-info">
-    No bookings found.
-    <a asp-action="Create">
-      Create your first booking
-    </a>
-  </div>
+  if (hasActiveFilters)
+  {
+    <div class="alert alert-info">
+      <strong>No matching bookings were found.</strong>
+
+      <div class="mt-2">
+        Try changing the search criteria or
+        <a asp-controller="Booking"
+           asp-action="Index"
+           class="alert-link">
+          clear all filters
+        </a>.
+      </div>
+    </div>
+  }
+  else
+  {
+    <div class="alert alert-info">
+      No bookings have been created yet.
+
+      <a asp-controller="Booking"
+         asp-action="Create"
+         class="alert-link">
+        Create your first booking
+      </a>.
+    </div>
+  }
 }
 else
 {

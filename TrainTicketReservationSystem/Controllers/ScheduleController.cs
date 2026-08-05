@@ -1,71 +1,176 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using TrainTicketReservationSystem.Models;
-using TrainTicketReservationSystem.Services;
+using TrainTicketReservationSystem.Models.Bookings;
+using TrainTicketReservationSystem.Services.Bookings;
 
 namespace TrainTicketReservationSystem.Controllers
 {
   public class ScheduleController : Controller
   {
-    private readonly BookingService _bookingService;
+    private const int RecurringOccurrenceCount = 10;
 
-    public ScheduleController(BookingService bookingService)
+    private readonly IBookingApiClient _bookingApiClient;
+    private readonly ILogger<ScheduleController> _logger;
+
+    public ScheduleController(
+        IBookingApiClient bookingApiClient,
+        ILogger<ScheduleController> logger)
     {
-      _bookingService = bookingService;
+      _bookingApiClient = bookingApiClient;
+      _logger = logger;
     }
 
+    [HttpGet]
     public IActionResult Create()
     {
       return View();
     }
 
-    public IActionResult Index()
+    [HttpGet]
+    public async Task<IActionResult> Index(
+        CancellationToken cancellationToken)
     {
-      var bookings = _bookingService.GetAllBookings();
+      IReadOnlyList<BookingDto> bookings;
 
-      var calendarEvents = new List<Schedule>();
+      try
+      {
+        bookings =
+            await _bookingApiClient.GetAllBookings(
+                cancellationToken);
+      }
+      catch (OperationCanceledException)
+          when (cancellationToken.IsCancellationRequested)
+      {
+        return new EmptyResult();
+      }
+      catch (HttpRequestException exception)
+      {
+        _logger.LogError(
+            exception,
+            "The Booking API could not be reached while loading the calendar.");
+
+        ViewBag.ErrorMessage =
+            "Booking calendar information is temporarily unavailable.";
+
+        return View(new List<Schedule>());
+      }
+
+      var calendarEvents =
+          CreateCalendarEvents(bookings);
+
+      return View(calendarEvents);
+    }
+
+    private List<Schedule> CreateCalendarEvents(
+        IEnumerable<BookingDto> bookings)
+    {
+      var calendarEvents =
+          new List<Schedule>();
 
       foreach (var booking in bookings)
       {
         if (!booking.IsRecurring)
         {
-          calendarEvents.Add(new Schedule
-          {
-            Title = $"{booking.DepartureStation} → {booking.DestinationStation}",
-            Start = booking.Date.Add(booking.DepartureTime.TimeOfDay).ToString("yyyy-MM-ddTHH:mm:ss"),
-            Color = "blue"
-          });
+          calendarEvents.Add(
+              CreateCalendarEvent(
+                  booking,
+                  booking.Date,
+                  "blue"));
+
+          continue;
         }
-        else
-        {
-          var date = booking.Date;
 
-          for (int i = 0; i < 10; i++)
-          {
-            calendarEvents.Add(new Schedule
-            {
-              Title = $"{booking.DepartureStation} → {booking.DestinationStation} ({booking.RecurringType})",
-              Start = date.Add(booking.DepartureTime.TimeOfDay).ToString("yyyy-MM-ddTHH:mm:ss"),
-              Color = "green"
-            });
-
-
-            if (booking.RecurringType == "Daily")
-            {
-              date = date.AddDays(1);
-            }
-            else if (booking.RecurringType == "Weekly")
-            {
-              date = date.AddDays(7);
-            }
-            else if (booking.RecurringType == "Monthly")
-            {
-              date = date.AddMonths(1);
-            }
-          }
-        }
+        AddRecurringEvents(
+            booking,
+            calendarEvents);
       }
 
-      return View(calendarEvents);
+      return calendarEvents;
+    }
+
+    private void AddRecurringEvents(
+        BookingDto booking,
+        ICollection<Schedule> calendarEvents)
+    {
+      var occurrenceDate =
+          booking.Date.Date;
+
+      for (var occurrence = 0;
+           occurrence < RecurringOccurrenceCount;
+           occurrence++)
+      {
+        calendarEvents.Add(
+            CreateCalendarEvent(
+                booking,
+                occurrenceDate,
+                "green"));
+
+        var nextDate =
+            GetNextOccurrenceDate(
+                occurrenceDate,
+                booking.RecurringType);
+
+        if (!nextDate.HasValue)
+        {
+          _logger.LogWarning(
+              "Booking {BookingId} has an unsupported recurring type: {RecurringType}.",
+              booking.BookingId,
+              booking.RecurringType);
+
+          break;
+        }
+
+        occurrenceDate =
+            nextDate.Value;
+      }
+    }
+
+    private static Schedule CreateCalendarEvent(
+        BookingDto booking,
+        DateTime occurrenceDate,
+        string color)
+    {
+      var startDateTime =
+          occurrenceDate.Date.Add(
+              booking.DepartureTime.TimeOfDay);
+
+      var recurringText =
+          booking.IsRecurring
+              ? $" ({booking.RecurringType})"
+              : string.Empty;
+
+      return new Schedule
+      {
+        Title =
+              $"{booking.DepartureStation} → " +
+              $"{booking.DestinationStation}" +
+              recurringText,
+
+        Start =
+              startDateTime.ToString(
+                  "yyyy-MM-ddTHH:mm:ss"),
+
+        Color = color
+      };
+    }
+
+    private static DateTime? GetNextOccurrenceDate(
+        DateTime currentDate,
+        string? recurringType)
+    {
+      return recurringType switch
+      {
+        "Daily" =>
+            currentDate.AddDays(1),
+
+        "Weekly" =>
+            currentDate.AddDays(7),
+
+        "Monthly" =>
+            currentDate.AddMonths(1),
+
+        _ => null
+      };
     }
   }
 }
