@@ -23,17 +23,40 @@ jobs:
         with:
           dotnet-version: '8.x'
 
-      - name: Build with dotnet
-        run: dotnet build --configuration Release
+      - name: Restore MVC frontend
+        run: >
+          dotnet restore
+          ./TrainTicketReservationSystem/TrainTicketReservationSystem.csproj
 
-      - name: dotnet publish
-        run: dotnet publish -c Release -o "${{env.DOTNET_ROOT}}/myapp"
+      - name: Build MVC frontend
+        run: >
+          dotnet build
+          ./TrainTicketReservationSystem/TrainTicketReservationSystem.csproj
+          --configuration Release
+          --no-restore
 
-      - name: Upload artifact for deployment job
+      - name: Publish MVC frontend
+        run: >
+          dotnet publish
+          ./TrainTicketReservationSystem/TrainTicketReservationSystem.csproj
+          --configuration Release
+          --no-build
+          --output ./mvc-publish
+
+      - name: Verify MVC publish output
+        shell: pwsh
+        run: |
+          Get-ChildItem ./mvc-publish
+
+          if (-not (Test-Path "./mvc-publish/TrainTicketReservationSystem.dll")) {
+              throw "TrainTicketReservationSystem.dll was not found in the publish output."
+          }
+
+      - name: Upload MVC frontend artifact
         uses: actions/upload-artifact@v4
         with:
-          name: .net-app
-          path: ${{env.DOTNET_ROOT}}/myapp
+          name: mvc-frontend-app
+          path: ./mvc-publish
 
   deploy:
     runs-on: windows-latest
@@ -43,10 +66,11 @@ jobs:
       contents: read #This is required for actions/checkout
 
     steps:
-      - name: Download artifact from build job
+      - name: Download MVC frontend artifact
         uses: actions/download-artifact@v4
         with:
-          name: .net-app
+          name: mvc-frontend-app
+          path: ./mvc-publish
       
       - name: Login to Azure
         uses: azure/login@v2
@@ -61,5 +85,5 @@ jobs:
         with:
           app-name: 'mvc-fe'
           slot-name: 'Production'
-          package: .
+          package: ./mvc-publish
           
