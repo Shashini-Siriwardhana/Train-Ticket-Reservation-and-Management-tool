@@ -1,229 +1,225 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Azure.Core;
+using Microsoft.AspNetCore.Mvc;
 using TrainTicketReservationSystem.Models;
+using TrainTicketReservationSystem.Models.Bookings;
 using TrainTicketReservationSystem.Services;
+using TrainTicketReservationSystem.Services.Bookings;
+using TrainTicketReservationSystem.Services.Journeys;
 
 namespace TrainTicketReservationSystem.Controllers
 {
   public class BookingController : Controller
   {
-    private readonly BookingService _service;
+    private readonly IBookingApiClient _bookingApiClient;
+    private readonly IJourneyApiClient _journeyApiClient;
 
-    private readonly List<TrainRoute> routes = new()
+    public BookingController(IBookingApiClient bookingApiClient, IJourneyApiClient journeyApiClient)
     {
-        new TrainRoute
-        {
-            Name = "Matara → Colombo",
-            Stations = new List<string>
-            {
-                "Matara",
-                "Weligama",
-                "Galle",
-                "Hikkaduwa",
-                "Kalutara",
-                "Colombo"
-            }
-        },
-        new TrainRoute
-        {
-            Name = "Colombo → Matara",
-            Stations = new List<string>
-            {
-                "Colombo",
-                "Kalutara",
-                "Hikkaduwa",
-                "Galle",
-                "Weligama",
-                "Matara"
-            }
-        },
-        new TrainRoute
-        {
-            Name = "Colombo → Kandy",
-            Stations = new List<string>
-            {
-                "Colombo",
-                "Ragama",
-                "Gampaha",
-                "Peradeniya",
-                "Kandy"
-            }
-        },
-        new TrainRoute
-        {
-            Name = "Kandy → Colombo",
-            Stations = new List<string>
-            {
-                "Kandy",
-                "Peradeniya",
-                "Gampaha",
-                "Ragama",
-                "Colombo"
-            }
-        }
-    };
-    public BookingController(BookingService service)
-    {
-      _service = service;
+      _bookingApiClient = bookingApiClient;
+      _journeyApiClient = journeyApiClient;
     }
 
-    public IActionResult Index(
-      string? search,
-      DateTime? date,
-      string? recurring)
+    public async Task<IActionResult> Index()
+    {
+      var bookings = await _bookingApiClient.GetAllBookings();
+      var model = new BookingFilter
       {
-        var bookings = _service.GetAllBookings();
-        if (!string.IsNullOrEmpty(search))
-        {
-          bookings = bookings
-              .Where(x =>
-                  x.DepartureStation?.Contains(search, StringComparison.OrdinalIgnoreCase) == true ||
-                  x.DestinationStation?.Contains(search, StringComparison.OrdinalIgnoreCase) == true ||
-                  x.SeatNumber?.Contains(search, StringComparison.OrdinalIgnoreCase) == true
-              )
-              .ToList();
-        }
-        if (date.HasValue)
-        {
-          bookings = bookings
-              .Where(x => x.Date.Date == date.Value.Date)
-              .ToList();
-        }
-        if (!string.IsNullOrEmpty(recurring))
-        {
-          if (recurring == "Recurring")
-          {
-            bookings = bookings
-                .Where(x => x.IsRecurring)
-                .ToList();
-          }
-          else if (recurring == "Normal")
-          {
-            bookings = bookings
-                .Where(x => !x.IsRecurring)
-                .ToList();
-          }
-        }
-        var model = new BookingFilter
-        {
-          Bookings = bookings,
-          Search = search,
-          Date = date,
-          Recurring = recurring
-        };
-        return View(model);
+        Bookings = bookings ?? new List<BookingDto>(),
+      };
+      return View(model);
     }
 
-    public IActionResult Create()
+    [HttpGet]
+    public async Task<IActionResult> Create()
     {
+      var routes = await _journeyApiClient.GetRoutes();
       ViewBag.Routes = routes;
-      return View();
+      var model = new CreateBookingRequest 
+      {
+        Date = DateTime.Today.AddDays(1)
+      };
+      return View(model);
     }
 
     [HttpPost]
-    public IActionResult Create(Booking booking)
+    public async Task<IActionResult> Create(CreateBookingRequest request)
     {
+      var booking = await _bookingApiClient.CreateBooking(request);
+
       if (booking.Date.Date <= DateTime.Today)
       {
-        ModelState.AddModelError(
-            "Date",
-            "Journey date cannot be in the past"
-        );
+        ModelState.AddModelError("Date","Journey date cannot be in the past");
+      }
+
+      if (booking is null)
+      {
+        ModelState.AddModelError(string.Empty, "The booking could not be created.");
+
+        return View(request);
+      }
+
+      TempData["SuccessMessage"] = "Booking created successfully.";
+      return RedirectToAction(nameof(Index));
+      
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetStations(Guid routeId)
+    {
+      if (routeId == Guid.Empty)
+      {
+        return BadRequest("A valid route must be selected.");
+      }
+
+      var stations = await _journeyApiClient.GetStations(routeId);
+
+      return Json(stations);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetSchedules(Guid routeId, DateTime date)
+    {
+      if (routeId == Guid.Empty)
+      {
+        return BadRequest("A valid route must be selected.");
+      }
+
+      if (date == default)
+      {
+        return BadRequest("A valid journey date must be selected.");
+      }
+
+      var schedules =
+          await _journeyApiClient.GetSchedules(routeId, date);
+
+      return Json(schedules);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAvailableSeats(Guid scheduleId, string classType)
+    {
+      if (scheduleId == Guid.Empty)
+      {
+        return BadRequest("A valid schedule must be selected.");
+      }
+
+      if (string.IsNullOrWhiteSpace(classType))
+      {
+        return BadRequest("A class must be selected.");
+      }
+
+      var seats = await _bookingApiClient.GetAvailableSeats(scheduleId, classType);
+      return Json(seats);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> DeleteBooking(Guid id)
+    {
+      if (id == Guid.Empty)
+      {
+        TempData["ErrorMessage"] = "Invalid booking ID.";
+        return RedirectToAction(nameof(Index));
+      }
+
+      try
+      {
+        var deleted = await _bookingApiClient.DeleteBooking(id);
+        if (!deleted)
+        {
+          TempData["ErrorMessage"] = "The booking could not be deleted.";
+          return RedirectToAction(nameof(Index));
+        }
+
+        TempData["SuccessMessage"] = "Booking deleted successfully.";
+        return RedirectToAction(nameof(Index));
+      }
+      catch (HttpRequestException exception)
+      {
+        TempData["ErrorMessage"] = "Unable to connect to the Booking microservice.";
+        return RedirectToAction(nameof(Index));
+      }
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(Guid id)
+    {
+      Console.WriteLine("here");
+      Console.WriteLine(id);
+      if (id == Guid.Empty)
+      {
+        TempData["ErrorMessage"] = "Invalid booking ID.";
+        return RedirectToAction(nameof(Index));
+      }
+
+      var booking = await _bookingApiClient.GetBookingById(id);
+      if (booking is null)
+      {
+        TempData["ErrorMessage"] = "Booking was not found.";
+        return RedirectToAction(nameof(Index));
+      }
+
+      var model = new CreateBookingRequest
+      {
+        BookingId = booking.BookingId,
+        Date = booking.Date,
+        DepartureTime = booking.DepartureTime,
+        RouteId = booking.RouteId,
+        Route = booking.Route,
+        DepartureStationId = booking.DepartureStationId,
+        DepartureStation = booking.DepartureStation,
+        DestinationStationId = booking.DestinationStationId,
+        DestinationStation = booking.DestinationStation,
+        ScheduleId = booking.ScheduleId,
+        ClassType = booking.ClassType,
+        SeatId = booking.SeatId,
+        SeatNumber = booking.SeatNumber,
+        Price = booking.Price,
+        SpecialRequest = booking.SpecialRequest,
+        IsRecurring = booking.IsRecurring,
+        RecurringType = booking.RecurringType,
+        PassengerName = booking.PassengerName,
+        NIC = booking.NIC,
+        TelephoneNo = booking.TelephoneNo,
+        Address = booking.Address
+      };
+
+      return View(model);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Edit(CreateBookingRequest request)
+    {
+      Console.WriteLine(request.BookingId);
+      if (request.BookingId == Guid.Empty)
+      {
+        TempData["ErrorMessage"] = "Invalid booking ID.";
+        return RedirectToAction(nameof(Index));
       }
 
       if (!ModelState.IsValid)
       {
-        ViewBag.Routes = routes;
-        return View(booking);
-      }
-      _service.CreateBooking(booking);
-
-      return RedirectToAction("Index");
-    }
-
-    [HttpGet]
-    public IActionResult Edit(int id)
-    {
-      var booking = _service.GetById(id);
-
-      if (!_service.UpdateBooking(booking))
-      {
-        return NotFound();
-      }
-      return View(booking);
-    }
-
-    [HttpPost]
-    public IActionResult Edit(int id, Booking booking)
-    {
-      booking.BookingId = id;
-      _service.UpdateBooking(booking);
-
-      return RedirectToAction("Index");
-    }
-
-    [HttpPost]
-    public IActionResult Delete(int id)
-    {
-      var deleted = _service.DeleteBooking(id);
-      if (!deleted)
-      {
-        return NotFound();
+        return View(request);
       }
 
-      return RedirectToAction("Index");
-    }
-
-    [HttpGet]
-    public IActionResult GetAvailableSeats(
-      DateTime date,
-      string departureStation,
-      string destinationStation,
-      DateTime departureTime,
-      string classType)
+      try
       {
-        var allSeats = new List<string>();
-        switch (classType)
+        var response = await _bookingApiClient.EditBooking(request.BookingId, request);
+        if (response is null)
         {
-          case "First Class":
-            allSeats = new List<string>
-              {
-                  "FC1","FC2","FC3","FC4",
-                  "FC5","FC6"
-              };
-            break;
-          case "Second Class":
-            allSeats = new List<string>
-              {
-                  "SC1","SC2","SC3","SC4",
-                  "SC5","SC6",
-                  "SC7","SC8"
-              };
-            break;
-          case "Third Class":
-            allSeats = new List<string>
-              {
-                  "TC1","TC2","TC3","TC4",
-                  "TC5","TC6",
-                  "TC7","TC8",
-                  "TC9","TC10"
-              };
-            break;
+          ModelState.AddModelError(string.Empty, "The booking could not be updated.");
+
+          return View(request);
         }
-        var bookings = _service.GetAllBookings();
-        var bookedSeats = bookings
-            .Where(x =>
-                x.Date.Date == date.Date &&
-                x.DepartureStation == departureStation &&
-                x.DestinationStation == destinationStation &&
-                x.DepartureTime.TimeOfDay == departureTime.TimeOfDay &&
-                x.ClassType == classType
-            )
-            .Select(x => x.SeatNumber)
-            .ToList();
-        var availableSeats = allSeats
-            .Where(x => !bookedSeats.Contains(x))
-            .ToList();
-        return Json(availableSeats);
+
+        TempData["SuccessMessage"] = "Booking Updated successfully.";
+        return RedirectToAction(nameof(Index));
+      }
+      catch (HttpRequestException exception)
+      {
+        Console.WriteLine($"Error: {exception.Message}");
+        TempData["ErrorMessage"] = "Unable to connect to the Booking microservice.";
+        return View(request);
+      }
     }
   }
 }

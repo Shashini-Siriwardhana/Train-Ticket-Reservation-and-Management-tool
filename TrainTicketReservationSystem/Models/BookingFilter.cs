@@ -1,8 +1,8 @@
-﻿namespace TrainTicketReservationSystem.Models
+﻿namespace TrainTicketReservationSystem.Models.Bookings
 {
   public class BookingFilter
   {
-    public List<Booking> Bookings { get; set; } = new();
+    public IReadOnlyList<BookingDto> Bookings { get; set; } = new List<BookingDto>();
     public string? Search { get; set; }
     public DateTime? Date { get; set; }
     public string? Recurring { get; set; }

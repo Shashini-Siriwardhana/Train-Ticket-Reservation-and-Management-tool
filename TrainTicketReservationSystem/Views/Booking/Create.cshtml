@@ -1,7 +1,11 @@
-@model TrainTicketReservationSystem.Models.Booking
+@using TrainTicketReservationSystem.Models.Journeys
+@model TrainTicketReservationSystem.Models.Bookings.CreateBookingRequest
 
 @{
   Layout = "_Layout";
+  var routes =
+        ViewBag.Routes as IReadOnlyList<RouteOptionDto>
+        ?? Array.Empty<RouteOptionDto>();
 }
 
 <h1>Add New Booking</h1>
@@ -12,9 +16,8 @@
 <hr />
 <h3>Booking Details</h3>
 
-<form asp-action="Create"
-      method="post"
-      onsubmit="return validateForm()">
+<form asp-controller="Booking" asp-action="Create"
+      method="post">
   <label>Journey Date</label>
   <input asp-for="Date"
          id="journeyDate"
@@ -28,53 +31,55 @@
 
   <br />
 
-  <label>Departure Time</label>
-  <input asp-for="DepartureTime"
-         id="departureTime"
-         type="time"
-         class="form-control"
-         required />
-  <span asp-validation-for="DepartureTime"
-        class="text-danger">
-  </span>
-
-  <br />
-
   <label>Train Route</label>
-  <select asp-for="Route"
-          id="route"
+  <select asp-for="RouteId"
+          id="routeId"
           class="form-select"
           required>
     <option value="">-- Select Route --</option>
-    @foreach (var route in ViewBag.Routes)
+    @foreach (var route in routes)
     {
-      <option value="@route.Name">
+      <option value="@route.RouteId">
         @route.Name
       </option>
     }
   </select>
-  <span asp-validation-for="Route"class="text-danger"></span>
+  <span asp-validation-for="RouteId" class="text-danger"></span>
+  <input asp-for="Route" id="routeName" type="hidden" />
+
+  <br />
+
+  <label>Departure Time</label>
+  <select asp-for="ScheduleId" id="scheduleId" class="form-select" required>
+    <option value="">-- Select Schedule --</option>
+  </select>
+
+  <span asp-validation-for="ScheduleId" class="text-danger"></span>
+
+  <input asp-for="DepartureTime" id="departureTime" type="hidden" />
 
   <br />
 
   <label>Departure Station</label>
-  <select asp-for="DepartureStation"
-          id="departureStation"
+  <select asp-for="DepartureStationId"
+          id="departureStationId"
           class="form-select"
           required>
     <option value="">-- Select Departure --</option>
   </select>
-  <span asp-validation-for="DepartureStation" class="text-danger"></span>
+  <span asp-validation-for="DepartureStationId" class="text-danger"></span>
+  <input asp-for="DepartureStation" id="departureStationName" type="hidden" />
 
   <br />
 
   <label>Destination Station</label>
-  <select asp-for="DestinationStation"
-          id="destinationStation"
+  <select asp-for="DestinationStationId"
+          id="destinationStationId"
           class="form-select">
     <option value="">-- Select Destination --</option>
   </select>
-  <span asp-validation-for="DestinationStation" class="text-danger"></span>
+  <span asp-validation-for="DestinationStationId" class="text-danger"></span>
+  <input asp-for="DestinationStation" id="destinationStationName" type="hidden" />
 
   <br />
 
@@ -103,16 +108,13 @@
   <br />
 
   <label>Seat Number</label>
-  <select asp-for="SeatNumber"
-          id="seatNumber"
-          class="form-select">
-    <option value="">
-      -- Select Seat --
-    </option>
+  <select asp-for="SeatId" id="seatId" class="form-select" required>
+    <option value="">-- Select Seat --</option>
   </select>
-  <span asp-validation-for="SeatNumber"
-        class="text-danger">
-  </span>
+
+  <span asp-validation-for="SeatId" class="text-danger"></span>
+
+  <input asp-for="SeatNumber" id="seatNumber" type="hidden" />
 
   <br />
 
@@ -229,123 +231,353 @@
     const routes =
         @Html.Raw(Json.Serialize(ViewBag.Routes ?? new List<object>()));
     const routeDropdown =
-        document.getElementById("route");
-    const departure =
-        document.getElementById("departureStation");
-    const destination =
-        document.getElementById("destinationStation");
+        document.getElementById("routeId");
+    const routeNameInput =
+    document.getElementById("routeName");
+    const departureDropdown =
+        document.getElementById("departureStationId");
+    const destinationDropdown =
+        document.getElementById("destinationStationId");
+    const departureNameInput =
+        document.getElementById("departureStationName");
+    const destinationNameInput =
+        document.getElementById("destinationStationName");
+    const journeyDateInput =
+        document.getElementById("journeyDate");
+    const scheduleDropdown =
+        document.getElementById("scheduleId");
+    const departureTimeInput =
+        document.getElementById("departureTime");
+
+    const getStationsUrl = '@Url.Action("GetStations", "Booking")';
+    const getSchedulesUrl = '@Url.Action("GetSchedules", "Booking")';
+    let routeStations = [];
+    let availableSchedules = [];
 
     // Route selected
-    routeDropdown.addEventListener(
-    "change",
-    function()
+    routeDropdown.addEventListener("change", async function()
     {
-        departure.innerHTML =
-        `
-        <option value="">
-            -- Select Departure --
-        </option>
-        `;
+        resetStationDropdowns();
+        const selectedRouteId = this.value;
+        const selectedRouteOption = this.options[this.selectedIndex];
 
-        destination.innerHTML =
-        `
-        <option value="">
-            -- Select Destination --
-        </option>
-        `;
+        routeNameInput.value = selectedRouteId
+                ? selectedRouteOption.text.trim()
+                : "";
 
-        let selectedRoute =
-            routes.find(
-                x => x.name === this.value
+        if (!selectedRouteId) {
+            return;
+        }
+
+        try {
+            const query =
+                new URLSearchParams({
+                    routeId: selectedRouteId
+                });
+
+            const response = await fetch(`${getStationsUrl}?${query}`);
+
+            if (!response.ok) {
+                throw new Error("Unable to retrieve stations.");
+            }
+
+            routeStations =
+                await response.json();
+
+            routeStations.sort(
+                (first, second) =>
+                    first.stopOrder - second.stopOrder
             );
 
-        if(selectedRoute)
-        {
-            selectedRoute.stations.forEach(
-                station =>
-                {
-                    departure.innerHTML +=
-                    `
-                    <option value="${station}">
-                        ${station}
-                    </option>
-                    `;
-                });
+            routeStations.forEach(station => {
+                const option = document.createElement("option");
+                option.value =station.stationId;
+                option.textContent = station.name;
+                departureDropdown.appendChild(option);
+            });
+        }
+        catch (error) {
+            console.error(error);
+
+            departureDropdown.innerHTML =
+                `<option value="">
+                    Unable to load stations
+                  </option>`;
         }
     });
 
     // Departure selected
-    departure.addEventListener(
-    "change",
-    function()
+    departureDropdown.addEventListener("change", function()
     {
-        destination.innerHTML =
-        `
-        <option value="">
-            -- Select Destination --
-        </option>
-        `;
-        let selectedRoute =
-            routes.find(
-                x => x.name === routeDropdown.value
-            );
-        if(!selectedRoute)
+        resetDestinationDropdown();
+
+        const selectedStationId =
+            this.value;
+
+        const selectedOption =
+            this.options[this.selectedIndex];
+
+        departureNameInput.value =
+            selectedStationId
+                ? selectedOption.text.trim()
+                : "";
+
+        if (!selectedStationId) {
             return;
-        let index =
-            selectedRoute.stations.indexOf(this.value);
-        selectedRoute.stations
-            .slice(index + 1)
-            .forEach(
-            station =>
-            {
-                destination.innerHTML +=
-                `
-                <option value="${station}">
-                    ${station}
-                </option>
-                `;
+        }
+
+        const departureIndex =
+            routeStations.findIndex(
+                station =>
+                    station.stationId ===
+                    selectedStationId
+            );
+
+        if (departureIndex < 0) {
+            return;
+        }
+
+        const possibleDestinations =
+            routeStations.slice(
+                departureIndex + 1
+            );
+
+        possibleDestinations.forEach(
+            station => {
+                const option =
+                    document.createElement(
+                        "option"
+                    );
+
+                option.value =
+                    station.stationId;
+
+                option.textContent =
+                    station.name;
+
+                destinationDropdown
+                    .appendChild(option);
             });
     });
 
-    // Load available seats
-    document
-    .getElementById("classType")
-    .addEventListener("change", loadAvailableSeats);
+    // Destination selected
+    destinationDropdown.addEventListener(
+        "change",
+        function () {
 
-    function loadAvailableSeats() {
-        let date = document.querySelector("[name='Date']").value;
-        let departure = document.getElementById("departureStation").value;
-        let destination = document.getElementById("destinationStation").value;
-        let time = document.querySelector("[name='DepartureTime']").value;
-        let classType = document.getElementById("classType").value;
+            const selectedStationId =
+                this.value;
 
-        if(!date || !departure || !destination || !time || !classType)
-            return;
-        fetch(`/Booking/GetAvailableSeats?
-        date=${date}
-        &departureStation=${departure}
-        &destinationStation=${destination}
-        &departureTime=${date}T${time}
-        &classType=${classType}`)
-        .then(response => response.json())
-        .then(data => {
-            let seatDropdown =
-                document.getElementById("seatNumber");
-            seatDropdown.innerHTML =
-            `
-            <option value="">
-                -- Select Seat --
-            </option>
-            `;
-            data.forEach(seat => {
-                seatDropdown.innerHTML +=
-                `
-                <option value="${seat}">
-                    ${seat}
-                </option>
-                `;
-            });
+            const selectedOption =
+                this.options[this.selectedIndex];
+
+            destinationNameInput.value =
+                selectedStationId
+                    ? selectedOption.text.trim()
+                    : "";
         });
+
+    function resetStationDropdowns() {
+        routeStations = [];
+
+        departureDropdown.innerHTML =
+            `<option value="">
+                -- Select Departure --
+             </option>`;
+
+        departureNameInput.value = "";
+
+        resetDestinationDropdown();
     }
+
+    function resetDestinationDropdown() {
+        destinationDropdown.innerHTML =
+            `<option value="">
+                -- Select Destination --
+             </option>`;
+
+        destinationNameInput.value = "";
+    }
+
+    // Load schedule
+    routeDropdown.addEventListener("change", loadSchedules);
+    journeyDateInput.addEventListener("change", loadSchedules);
+
+    async function loadSchedules() {
+        resetScheduleDropdown();
+
+        const routeId = routeDropdown.value;
+
+        const journeyDate = journeyDateInput.value;
+
+        if (!routeId || !journeyDate) {
+            return;
+        }
+
+        try {
+            const query = new URLSearchParams({routeId: routeId, date: journeyDate});
+
+            const response = await fetch(`${getSchedulesUrl}?${query}`);
+
+            if (!response.ok) {
+                throw new Error("Unable to retrieve schedules.");
+            }
+
+            availableSchedules = await response.json();
+
+            if (availableSchedules.length === 0) {
+                scheduleDropdown.innerHTML =
+                    `<option value="">
+                        No schedules available
+                     </option>`;
+
+                return;
+            }
+
+            availableSchedules.forEach(schedule => {
+                const departureDate = new Date(schedule.departureDateTime);
+
+                const departureTime = departureDate.toLocaleTimeString(
+                        [],
+                        {
+                            hour: "2-digit",
+                            minute: "2-digit"
+                        }
+                    );
+
+                const option = document.createElement("option");
+                option.value = schedule.scheduleId;
+                option.textContent = `${schedule.trainName} — ${departureTime}`;
+                scheduleDropdown.appendChild(option);
+            });
+        }
+        catch (error) {
+            console.error(error);
+
+            scheduleDropdown.innerHTML =
+                `<option value="">
+                    Unable to load schedules
+                 </option>`;
+        }
+    }
+
+    // Departure time selected
+    scheduleDropdown.addEventListener("change", function () {
+        const selectedScheduleId = this.value;
+
+        const selectedSchedule =
+            availableSchedules.find(
+                schedule =>
+                    schedule.scheduleId === selectedScheduleId
+            );
+
+        departureTimeInput.value =
+            selectedSchedule
+                ? selectedSchedule.departureDateTime
+                : "";
+        loadAvailableSeats();
+    });
+
+    // Reset schedule dropdown
+    function resetScheduleDropdown() {
+        availableSchedules = [];
+
+        scheduleDropdown.innerHTML =
+            `<option value="">
+                -- Select Schedule --
+             </option>`;
+
+        departureTimeInput.value = "";
+    }
+
+    // Load available seats
+    const classDropdown = document.getElementById("classType");
+    const seatDropdown = document.getElementById("seatId");
+    const seatNumberInput = document.getElementById("seatNumber");
+    const getAvailableSeatsUrl = '@Url.Action("GetAvailableSeats", "Booking")';
+    let availableSeats = [];
+
+    async function loadAvailableSeats() {
+        resetSeatDropdown();
+
+        const scheduleId = scheduleDropdown.value;
+
+        const classType = classDropdown.value;
+
+        if (!scheduleId || !classType) {
+            return;
+        }
+
+        try {
+            const query = new URLSearchParams({
+                scheduleId: scheduleId,
+                classType: classType
+            });
+
+            const response = await fetch(`${getAvailableSeatsUrl}?${query}`);
+
+            if (!response.ok) {
+                throw new Error("Unable to retrieve available seats.");
+            }
+
+            availableSeats = await response.json();
+
+            if (availableSeats.length === 0) {
+                seatDropdown.innerHTML =
+                    `<option value="">
+                        No seats available
+                     </option>`;
+
+                return;
+            }
+
+            availableSeats.forEach(seat => {
+                const option = document.createElement("option");
+                option.value = seat.seatId;
+                option.textContent = seat.seatNumber;
+                seatDropdown.appendChild(option);
+            });
+        }
+        catch (error) {
+            console.error(error);
+
+            seatDropdown.innerHTML =
+                `<option value="">
+                    Unable to load seats
+                 </option>`;
+        }
+    }
+
+    scheduleDropdown.addEventListener("change", loadAvailableSeats);
+    classDropdown.addEventListener("change", loadAvailableSeats);
+
+    seatDropdown.addEventListener("change", function () {
+            const selectedSeatId = this.value;
+
+            const selectedSeat =
+                availableSeats.find(
+                    seat =>
+                        seat.seatId ===
+                        selectedSeatId
+                );
+
+            seatNumberInput.value =
+                selectedSeat
+                    ? selectedSeat.seatNumber
+                    : "";
+        }
+    );
+
+    function resetSeatDropdown() {
+        availableSeats = [];
+
+        seatDropdown.innerHTML =
+            `<option value="">
+                -- Select Seat --
+             </option>`;
+
+        seatNumberInput.value = "";
+    }
+
   </script>
 }

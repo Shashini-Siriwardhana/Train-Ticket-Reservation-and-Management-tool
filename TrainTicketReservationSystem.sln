@@ -8,13 +8,25 @@ EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
+		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
 		Release|Any CPU = Release|Any CPU
+		Release|x64 = Release|x64
+		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{76F02A68-1C1D-4343-86F4-605BF1C36DEF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{76F02A68-1C1D-4343-86F4-605BF1C36DEF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{76F02A68-1C1D-4343-86F4-605BF1C36DEF}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{76F02A68-1C1D-4343-86F4-605BF1C36DEF}.Debug|x64.Build.0 = Debug|Any CPU
+		{76F02A68-1C1D-4343-86F4-605BF1C36DEF}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{76F02A68-1C1D-4343-86F4-605BF1C36DEF}.Debug|x86.Build.0 = Debug|Any CPU
 		{76F02A68-1C1D-4343-86F4-605BF1C36DEF}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{76F02A68-1C1D-4343-86F4-605BF1C36DEF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{76F02A68-1C1D-4343-86F4-605BF1C36DEF}.Release|x64.ActiveCfg = Release|Any CPU
+		{76F02A68-1C1D-4343-86F4-605BF1C36DEF}.Release|x64.Build.0 = Release|Any CPU
+		{76F02A68-1C1D-4343-86F4-605BF1C36DEF}.Release|x86.ActiveCfg = Release|Any CPU
+		{76F02A68-1C1D-4343-86F4-605BF1C36DEF}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
