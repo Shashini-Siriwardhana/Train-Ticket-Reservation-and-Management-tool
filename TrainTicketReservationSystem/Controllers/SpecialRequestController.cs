@@ -82,7 +82,7 @@ namespace TrainTicketReservationSystem.Controllers
 
         TempData["SuccessMessage"] = "Special request created successfully.";
 
-        return RedirectToAction(nameof(Index), new {bookingId = createdRequest.BookingId});
+        return RedirectToAction(nameof(Index), new { bookingId = createdRequest.BookingId });
       }
       catch (HttpRequestException exception)
       {
@@ -139,11 +139,16 @@ namespace TrainTicketReservationSystem.Controllers
     // POST: /SpecialRequest/Edit/{id}
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(Guid id, UpdateSpecialRequestRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Edit(Guid id, Guid bookingId, UpdateSpecialRequestRequest request, CancellationToken cancellationToken)
     {
       if (id == Guid.Empty)
       {
         TempData["ErrorMessage"] = "Invalid special request ID.";
+
+        if (bookingId != Guid.Empty)
+        {
+          return RedirectToAction(nameof(Index), new { bookingId });
+        }
 
         return RedirectToAction(nameof(Index));
       }
@@ -151,6 +156,7 @@ namespace TrainTicketReservationSystem.Controllers
       if (!ModelState.IsValid)
       {
         ViewBag.SpecialRequestId = id;
+        ViewBag.BookingId = bookingId;
         return View(request);
       }
 
@@ -162,10 +168,20 @@ namespace TrainTicketReservationSystem.Controllers
         {
           TempData["ErrorMessage"] = "Special request was not found.";
 
+          if (bookingId != Guid.Empty)
+          {
+            return RedirectToAction(nameof(Index), new { bookingId });
+          }
+
           return RedirectToAction(nameof(Index));
         }
 
         TempData["SuccessMessage"] = "Special request updated successfully.";
+
+        if (bookingId != Guid.Empty)
+        {
+          return RedirectToAction(nameof(Index), new { bookingId });
+        }
 
         return RedirectToAction(nameof(Index));
       }
@@ -174,6 +190,7 @@ namespace TrainTicketReservationSystem.Controllers
         Console.WriteLine(exception.Message);
         ModelState.AddModelError(string.Empty, "Unable to connect to the Booking microservice.");
         ViewBag.SpecialRequestId = id;
+        ViewBag.BookingId = bookingId;
 
         return View(request);
       }
@@ -182,7 +199,7 @@ namespace TrainTicketReservationSystem.Controllers
     // POST: /SpecialRequest/Delete/{id}
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(Guid id, Guid bookingId, CancellationToken cancellationToken)
     {
       if (id == Guid.Empty)
       {
@@ -199,7 +216,7 @@ namespace TrainTicketReservationSystem.Controllers
         {
           TempData["ErrorMessage"] = "Special request was not found.";
 
-          return RedirectToAction(nameof(Index));
+          return RedirectAfterDelete(bookingId);
         }
 
         TempData["SuccessMessage"] = "Special request deleted successfully.";
@@ -208,6 +225,18 @@ namespace TrainTicketReservationSystem.Controllers
       {
         Console.WriteLine(exception.Message);
         TempData["ErrorMessage"] = "Unable to connect to the Booking microservice.";
+      }
+
+      return RedirectAfterDelete(bookingId);
+    }
+
+  private IActionResult RedirectAfterDelete(Guid bookingId)
+    {
+      if (bookingId != Guid.Empty)
+      {
+        return RedirectToAction(
+            nameof(Index),
+            new { bookingId });
       }
 
       return RedirectToAction(nameof(Index));

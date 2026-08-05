@@ -20,3 +20,15 @@ html {
 body {
   margin-bottom: 60px;
 }
+
+/* Allow dropdown menus to extend outside the table on larger screens */
+@media (min-width: 992px) {
+  .booking-table-wrapper {
+    overflow: visible !important;
+  }
+}
+
+.booking-table-wrapper .dropdown-menu {
+  z-index: 1080;
+  min-width: 220px;
+}

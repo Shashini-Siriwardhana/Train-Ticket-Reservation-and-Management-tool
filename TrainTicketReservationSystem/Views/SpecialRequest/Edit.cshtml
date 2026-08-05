@@ -50,6 +50,10 @@
 
         @Html.AntiForgeryToken()
 
+        <input type="hidden"
+               name="bookingId"
+               value="@bookingId" />
+
         <div class="mb-3">
           <label asp-for="RequestType"
                  class="form-label">
