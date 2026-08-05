@@ -1,0 +1,210 @@
+﻿@model TrainTicketReservationSystem.Models.Report
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+@{
+  Layout = "_Layout";
+}
+
+<h1>
+  Booking Statistics
+</h1>
+
+@if (ViewBag.ErrorMessage is not null)
+{
+  <div class="alert alert-danger">
+    @ViewBag.ErrorMessage
+  </div>
+}
+
+<form asp-action="Index" method="get" class="row g-3 mb-4">
+
+  <div class="col-md-4">
+    <label class="form-label">
+      From Date
+    </label>
+
+    <input type="date"
+           name="fromDate"
+           value="@Context.Request.Query["fromDate"]"
+           class="form-control" />
+  </div>
+
+
+  <div class="col-md-4">
+    <label class="form-label">
+      To Date
+    </label>
+
+    <input type="date"
+           name="toDate"
+           value="@Context.Request.Query["toDate"]"
+           class="form-control" />
+  </div>
+
+
+  <div class="col-md-4 d-flex align-items-end">
+
+    <button type="submit" class="btn btn-primary me-2">
+      Generate Report
+    </button>
+
+
+    <a asp-action="Index" class="btn btn-secondary">
+      Clear
+    </a>
+
+  </div>
+
+</form>
+
+<div class="row">
+
+
+  <div class="col-md-3">
+    <div class="card shadow">
+      <div class="card-body">
+
+        <h5>
+          Total Bookings
+        </h5>
+
+        <h2>
+          @Model.TotalBookings
+        </h2>
+
+      </div>
+    </div>
+  </div>
+
+
+
+  <div class="col-md-3">
+    <div class="card shadow">
+      <div class="card-body">
+
+        <h5>
+          Recurring
+        </h5>
+
+        <h2>
+          @Model.RecurringBookings
+        </h2>
+
+      </div>
+    </div>
+  </div>
+
+
+
+  <div class="col-md-3">
+    <div class="card shadow">
+      <div class="card-body">
+
+        <h5>
+          Normal
+        </h5>
+
+        <h2>
+          @Model.NormalBookings
+        </h2>
+
+      </div>
+    </div>
+  </div>
+
+
+
+  <div class="col-md-3">
+    <div class="card shadow">
+      <div class="card-body">
+
+        <h5>
+          Revenue
+        </h5>
+
+        <h2>
+          Rs. @Model.TotalRevenue
+        </h2>
+
+      </div>
+    </div>
+  </div>
+
+
+</div>
+
+<br />
+<br />
+
+
+<div class="row mt-6">
+
+  <div class="col-md-6">
+    <div class="card shadow p-3">
+      <h5 class="text-center">
+        Total Booking Statistics
+      </h5>
+      <canvas id="bookingChart"></canvas>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card shadow p-3">
+      <h5 class="text-center">
+        Route Analysis
+      </h5>
+
+      <canvas id="routeChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<script>
+
+    const bookingChart = document
+        .getElementById('bookingChart');
+
+    const routeChart = document
+        .getElementById('routeChart');
+
+
+    new Chart(bookingChart, {
+
+        type: 'pie',
+
+        data: {
+
+            labels: [
+                "Normal Bookings",
+                "Recurring Bookings",
+            ],
+            datasets: [{
+                label: "Bookings",
+                data: [
+                    @Model.NormalBookings,
+                    @Model.RecurringBookings
+                ]
+            }]
+        }
+    });
+
+  @if (Model.RouteLabels.Count > 0)
+  {
+    <text>
+      new Chart(routeChart, {
+
+          type: 'pie',
+          data: {
+              labels:  @Html.Raw(Json.Serialize(Model.RouteLabels)),
+              datasets: [{
+                  label: "Routes",
+                  data: @Html.Raw(Json.Serialize(Model.RouteCounts))
+
+              }]
+          }
+
+      });
+      </text>
+  }
+
+</script>

@@ -146,8 +146,8 @@
       <dt class="col-sm-4">Created</dt>
       <dd class="col-sm-8"
           id="createdAt">
-        @Model.CreatedAtUtc.ToLocalTime()
-        .ToString("dd MMM yyyy HH:mm:ss")
+        @(Model.CreatedAtUtc.ToLocalTime()
+        .ToString("dd MMM yyyy HH:mm:ss"))
       </dd>
 
       <dt class="col-sm-4">Started</dt>
@@ -395,11 +395,6 @@
                 "The application will try again.";
 
             pollingError.classList.remove("d-none");
-
-            /*
-             * Keep retrying for temporary network failures,
-             * but stop after several consecutive failures.
-             */
             if (consecutiveErrors >= 5) {
                 pollingError.textContent =
                     "Automatic status updates stopped after " +
@@ -425,11 +420,6 @@
                   setInterval(
                       pollReportStatus,
                       2000);
-
-              /*
-               * Run once immediately instead of waiting
-               * for the first two-second interval.
-               */
               pollReportStatus();
           </text>
     }
